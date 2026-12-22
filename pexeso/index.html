@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Pexeso</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#a9dcf7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b3a63" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pexeso">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --sky: #a9dcf7;
+    --mid: #e9f3f8;
+    --grass: #a5d86f;
+    --panel: #ffffff;
+    --ink: #1f2a44;
+    --line: #1f2a44;
+    --back: #7a4fc0;
+    --back-ink: #cdb4f5;
+    --p0: #e8632b;
+    --p1: #2f6fd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --sky: #1b3a63;
+      --mid: #141b2d;
+      --grass: #2c5426;
+      --panel: #1f2942;
+      --ink: #f1f5ff;
+      --line: #0b1020;
+      --p0: #ff8450;
+      --p1: #6ea3ff;
+    }
+  }
+  /* pan-x pan-y = scroll allowed, pinch and double-tap zoom blocked */
+  html { touch-action: pan-x pan-y; }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+             env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+    /* Sky is up, grass is down. */
+    background: linear-gradient(var(--sky), var(--mid) 30%, var(--mid) 70%, var(--grass)) fixed;
+    color: var(--ink);
+    font-family: "Baloo 2", "Trebuchet MS", "Segoe UI Rounded", system-ui, sans-serif;
+    overflow: hidden;
+  }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  main {
+    --vh: 100vh;
+    --h: calc(var(--vh) - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    --w: calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    /* Portrait. --c is the pitch of one card; the grid is 6x5 in both
+       orientations, so turning the iPad never moves a card. */
+    --corner: clamp(54px, 13vw, 104px);
+    --c: min((var(--w) - 28px) / 6, (var(--h) - 2 * var(--corner) - 68px) / 5);
+    height: var(--h);
+    padding: 10px;
+    display: grid;
+    grid-template:
+      "tl p0 p1 tr" auto
+      "b  b  b  b"  minmax(0, 1fr)
+      "bl new new br" auto / auto minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    justify-items: center;
+  }
+  @supports (height: 100dvh) { main { --vh: 100dvh; } }
+
+  .corner { width: var(--corner); height: var(--corner); display: block; }
+  .tl { grid-area: tl; } .tr { grid-area: tr; }
+  .bl { grid-area: bl; } .br { grid-area: br; }
+
+  .board {
+    grid-area: b;
+    width: calc(var(--c) * 6);
+    height: calc(var(--c) * 5);
+    display: grid;
+    grid-template: repeat(5, minmax(0, 1fr)) / repeat(6, minmax(0, 1fr));
+  }
+  .card {
+    margin: 4%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    min-width: 0;
+    min-height: 0;
+    perspective: 600px;
+  }
+  .in {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    -webkit-transform-style: preserve-3d;
+    transform-style: preserve-3d;
+    transition: transform .35s ease;
+  }
+  .up .in { transform: rotateY(180deg); }
+  .side {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border: 3px solid var(--line);
+    border-radius: 18%;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    line-height: 1;
+  }
+  .back {
+    background: var(--back);
+    color: var(--back-ink);
+    font-size: calc(var(--c) * .5);
+    font-weight: 800;
+  }
+  .face {
+    background: #fff;
+    transform: rotateY(180deg);
+    font-size: calc(var(--c) * .56);
+    font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  }
+  .card:active:not(.up) .in { transform: scale(.94); }
+  /* A found pair stays in place, framed in the colour of its owner. */
+  .own0 .face, .own1 .face { border-width: clamp(4px, .8vmin, 7px); }
+  .own0 .face { border-color: var(--p0); background: #ffe3d6; }
+  .own1 .face { border-color: var(--p1); background: #dbe8ff; }
+  .own0, .own1 { cursor: default; }
+  .pop { animation: pop .5s ease .25s; }
+  .wait .face { background: #ffe58a; }
+
+  .player {
+    width: 100%;
+    max-width: 230px;
+    border: 4px solid transparent;
+    border-radius: 24px;
+    padding: 6px 4px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 10px;
+    text-align: center;
+    opacity: .5;
+    transition: opacity .2s, transform .2s;
+  }
+  .player i { font-style: normal; font-size: clamp(28px, 7vmin, 52px); line-height: 1.15; }
+  .player b { font-size: clamp(32px, 8vmin, 64px); line-height: 1; font-weight: 800; }
+  .player span { flex-basis: 100%; font-weight: 700; font-size: clamp(13px, 2.5vmin, 18px); line-height: 1.2; min-height: 1.2em; }
+  .player.on { opacity: 1; background: var(--panel); transform: scale(1.03); }
+  .pl0 { grid-area: p0; } .pl1 { grid-area: p1; }
+  .pl0 b { color: var(--p0); } .pl1 b { color: var(--p1); }
+  .pl0.on { border-color: var(--p0); } .pl1.on { border-color: var(--p1); }
+
+  .new {
+    grid-area: new;
+    width: 58px; height: 58px;
+    border: 3px solid var(--line);
+    border-radius: 50%;
+    background: var(--panel);
+    color: var(--ink);
+    padding: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+  }
+  .new svg { width: 32px; height: 32px; }
+
+  /* Landscape: players and corner pictures on both sides of the board. */
+  @media (orientation: landscape) {
+    main {
+      --side: clamp(84px, 11vw, 150px);
+      --corner: min(var(--side), 21vh);
+      --c: min((var(--h) - 20px) / 5, (var(--w) - 2 * var(--side) - 40px) / 6);
+      grid-template:
+        "tl b tr"  auto
+        "p0 b p1"  minmax(0, 1fr)
+        ".  b new" auto
+        "bl b br"  auto / var(--side) minmax(0, 1fr) var(--side);
+    }
+    /* The button's row is empty on the left; keep both players level. */
+    .pl0 { grid-row: 2 / 4; padding-block: 12px; }
+    .pl1 { padding-block: 12px; }
+    .player { flex-direction: column; flex-wrap: nowrap; }
+    .player span { flex-basis: auto; }
+  }
+  @media (orientation: landscape) and (max-height: 500px) {
+    .player { padding-block: 2px; }
+    .player span { display: none; }
+    .new { width: 44px; height: 44px; }
+  }
+
+  dialog {
+    border: 4px solid var(--line);
+    border-radius: 28px;
+    background: var(--panel);
+    color: var(--ink);
+    padding: 24px 32px;
+    text-align: center;
+  }
+  dialog::backdrop { background: rgba(15, 22, 40, .45); }
+  dialog p { margin: 0 0 18px; font-size: 32px; line-height: 1.2; font-weight: 800; white-space: pre-line; }
+  .row { display: flex; gap: 14px; justify-content: center; }
+  .btn {
+    font: inherit;
+    font-weight: 700;
+    font-size: 22px;
+    min-height: 56px;
+    padding: 6px 28px;
+    border: 3px solid var(--ink);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .btn.main { background: var(--ink); color: var(--panel); }
+  .btn[hidden] { display: none; }
+  .card:focus-visible .side, .new:focus-visible, .btn:focus-visible { outline: 4px solid var(--p1); outline-offset: 2px; }
+
+  @keyframes pop { 50% { transform: scale(1.14); } }
+  .confetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+  .conf { position: absolute; top: -20px; width: 14px; height: 14px; border-radius: 3px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .in, .player { transition: none; }
+    .pop { animation: none; }
+    .conf { display: none; }
+  }
+</style>
+</head>
+<body>
+<h1 class="sr">Pexeso</h1>
+<p class="sr" id="live" aria-live="polite"></p>
+<main>
+  <!-- Corner pictures tell which way is up: sun and cloud in the sky, flower and house on the ground. -->
+  <svg class="corner tl" viewBox="0 0 100 100" aria-hidden="true" stroke="#1f2a44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 5v11M50 84v11M5 50h11M84 50h11M18 18l8 8M74 74l8 8M82 18l-8 8M26 74l-8 8" stroke="#f0a000" stroke-width="8"/>
+    <circle cx="50" cy="50" r="27" fill="#ffd84d"/>
+    <path d="M41 45v2M59 45v2" stroke-width="6"/><path d="M39 57q11 11 22 0" fill="none"/>
+  </svg>
+  <svg class="corner tr" viewBox="0 0 100 100" aria-hidden="true" stroke="#1f2a44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M25 72a18 18 0 0 1-2-36 27 27 0 0 1 51-4 20 20 0 0 1 2 40z" fill="#fff"/>
+    <path d="M41 48v2M59 48v2" stroke-width="6"/><path d="M42 58q8 7 16 0" fill="none"/>
+  </svg>
+  <svg class="corner bl" viewBox="0 0 100 100" aria-hidden="true" stroke="#1f2a44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M50 50v44" stroke="#2f8a3c" stroke-width="7"/>
+    <path d="M50 86q-24 2-28-18 24-2 28 18zM50 86q24 2 28-18-24-2-28 18z" fill="#4fb85a"/>
+    <g fill="#ff6f91"><circle cx="50" cy="16" r="11"/><circle cx="67" cy="28" r="11"/><circle cx="61" cy="47" r="11"/><circle cx="39" cy="47" r="11"/><circle cx="33" cy="28" r="11"/></g>
+    <circle cx="50" cy="33" r="11" fill="#ffd84d"/>
+  </svg>
+  <svg class="corner br" viewBox="0 0 100 100" aria-hidden="true" stroke="#1f2a44" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M68 30V12h11v28" fill="#b98a5e"/>
+    <path d="M18 46h64v48H18z" fill="#ffe9b8"/>
+    <path d="M50 8 8 48h84z" fill="#e5412d"/>
+    <path d="M42 94V68h16v26z" fill="#8a5a34"/>
+    <path d="M25 58h11v12H25zM64 58h11v12H64z" fill="#8fd0f5"/>
+  </svg>
+
+  <div class="player pl0"><i aria-hidden="true">🦊</i><b>0</b><span></span></div>
+  <div class="player pl1"><i aria-hidden="true">🐳</i><b>0</b><span></span></div>
+
+  <div class="board" id="board" role="group" aria-label="Kartičky, 5 riadkov a 6 stĺpcov"></div>
+
+  <button type="button" class="new" id="newBtn" aria-label="Nová hra">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg>
+  </button>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgText">
+  <p id="dlgText"></p>
+  <div class="row">
+    <button type="button" class="btn" id="dlgNo">Hrať ďalej</button>
+    <button type="button" class="btn main" id="dlgYes">Nová hra</button>
+  </div>
+  <div class="confetti" id="confetti" aria-hidden="true"></div>
+</dialog>
+
+<script>
+(function () {
+  "use strict";
+  // 15 pairs: an odd number, so two players can never tie.
+  var PAIRS = 15, COLS = 6;
+  var LOOK_MS = 900; // both cards stay visible at least this long after a miss
+  var KEY = "pexeso-state";
+  // Bigger pool than needed, so each game looks different. No sun, cloud, flower
+  // or house (corner pictures) and no fox or whale (players).
+  var POOL = [
+    "🐶", "🐸", "🦁", "🐘", "🦋", "🐙", "🐝", "🦖", "🐧", "🦄", "🐷", "🦓",
+    "🍓", "🍌", "🍉", "🍦", "🍕", "🥕", "🍩", "🍄",
+    "🚗", "🚀", "🚂", "🚜", "⛵", "🚁",
+    "⚽", "🎈", "🎁", "🎸", "🔑", "⛄"
+  ];
+  var WIN = ["Vyhrala líška! 🦊", "Vyhrala veľryba! 🐳"];
+  var WHO = ["Líška", "Veľryba"];
+
+  var boardEl = document.getElementById("board");
+  var liveEl = document.getElementById("live");
+  var dlg = document.getElementById("dlg");
+  var dlgText = document.getElementById("dlgText");
+  var dlgNo = document.getElementById("dlgNo");
+  var confettiEl = document.getElementById("confetti");
+  var players = [document.querySelector(".pl0"), document.querySelector(".pl1")];
+  var cards = [];
+  // deck: picture per card, owner: player or null, open: face-up cards,
+  // miss: open pair does not match and waits for the next player's tap.
+  var s, locked = false, timer = null;
+
+  for (var i = 0; i < PAIRS * 2; i++) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "card";
+    b.dataset.i = i;
+    b.innerHTML = '<span class="in"><span class="side back" aria-hidden="true">?</span><span class="side face" aria-hidden="true"></span></span>';
+    boardEl.appendChild(b);
+    cards.push(b);
+  }
+
+  function shuffle(a) {
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function score(p) {
+    return s.owner.filter(function (o) { return o === p; }).length / 2;
+  }
+  function finished() {
+    return s.owner.every(function (o) { return o !== null; });
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(s)); } catch (e) { /* private mode */ }
+  }
+  function load() {
+    try {
+      var d = JSON.parse(localStorage.getItem(KEY));
+      return d && d.deck.length === PAIRS * 2 && d.owner.length === PAIRS * 2 && Array.isArray(d.open) ? d : null;
+    } catch (e) { return null; }
+  }
+
+  function renderCards() {
+    cards.forEach(function (el, i) {
+      var own = s.owner[i], open = s.open.indexOf(i) >= 0, up = open || own !== null;
+      var face = el.querySelector(".face");
+      // Leave the picture in place while the card turns back.
+      if (up) face.textContent = s.deck[i];
+      el.classList.toggle("up", up);
+      el.classList.toggle("own0", own === 0);
+      el.classList.toggle("own1", own === 1);
+      el.classList.toggle("wait", open && s.miss && !locked);
+      el.setAttribute("aria-label", "Riadok " + (Math.floor(i / COLS) + 1) + ", stĺpec " + (i % COLS + 1) +
+        ": " + (up ? s.deck[i] : "zakrytá"));
+    });
+  }
+
+  function renderPlayers() {
+    var end = finished();
+    players.forEach(function (el, p) {
+      var on = !end && s.turn === p;
+      el.classList.toggle("on", on || (end && score(p) > score(1 - p)));
+      el.querySelector("b").textContent = score(p);
+      el.querySelector("span").textContent = !on ? "" : s.miss ? "Ťukni, zakry ich" : "Ideš!";
+    });
+    if (!end) liveEl.textContent = "Na ťahu: " + WHO[s.turn];
+  }
+
+  function render() { renderCards(); renderPlayers(); }
+
+  function tap(i) {
+    if (locked || finished()) return;
+    if (s.miss) {
+      // This tap only covers the old pair, so a stray touch while the iPad
+      // is being passed never reveals a new card.
+      s.open = [];
+      s.miss = false;
+      save();
+      render();
+      return;
+    }
+    if (i === null || s.owner[i] !== null || s.open.indexOf(i) >= 0) return;
+
+    s.open.push(i);
+    if (s.open.length === 2) {
+      var a = s.open[0];
+      if (s.deck[a] === s.deck[i]) {
+        // Found: the same player goes on.
+        s.owner[a] = s.owner[i] = s.turn;
+        s.open = [];
+        [a, i].forEach(function (k) { cards[k].classList.add("pop"); });
+        if (finished()) timer = setTimeout(showEnd, 1100);
+        render();
+      } else {
+        s.miss = true;
+        s.turn = 1 - s.turn;
+        locked = true;
+        renderCards();
+        timer = setTimeout(function () { locked = false; render(); }, LOOK_MS);
+      }
+    } else {
+      renderCards();
+    }
+    save();
+  }
+
+  function newGame() {
+    clearTimeout(timer);
+    locked = false;
+    var pics = shuffle(POOL.slice()).slice(0, PAIRS);
+    var starter = s ? 1 - s.starter : 0; // players take turns starting
+    s = {
+      deck: shuffle(pics.concat(pics)),
+      owner: Array(PAIRS * 2).fill(null),
+      open: [],
+      miss: false,
+      starter: starter,
+      turn: starter
+    };
+    cards.forEach(function (el) { el.classList.remove("pop"); });
+    save();
+    render();
+  }
+
+  function showEnd() {
+    var w = score(0) > score(1) ? 0 : 1;
+    dlgText.textContent = WIN[w] + "\n" + score(0) + " : " + score(1);
+    dlgNo.hidden = true;
+    confetti();
+    if (!dlg.open) dlg.showModal();
+  }
+
+  function confetti() {
+    var cols = ["#e5412d", "#f6c10f", "#38a85a", "#2f6fd6", "#8b4fc2"];
+    confettiEl.innerHTML = "";
+    for (var i = 0; i < 70; i++) {
+      var d = document.createElement("div");
+      d.className = "conf";
+      d.style.left = Math.random() * 100 + "vw";
+      d.style.background = cols[i % cols.length];
+      d.style.animationDuration = (2 + Math.random() * 2) + "s";
+      d.style.animationDelay = (Math.random() * 0.6) + "s";
+      confettiEl.appendChild(d);
+    }
+  }
+
+  boardEl.addEventListener("click", function (ev) {
+    var el = ev.target.closest(".card");
+    tap(el ? Number(el.dataset.i) : null);
+  });
+  document.getElementById("newBtn").addEventListener("click", function () {
+    if (finished()) { newGame(); return; }
+    // Ask first: the button is easy to hit while passing the iPad.
+    dlgText.textContent = "Začať novú hru?";
+    dlgNo.hidden = false;
+    confettiEl.innerHTML = "";
+    dlg.showModal();
+  });
+  dlgNo.addEventListener("click", function () { dlg.close(); });
+  document.getElementById("dlgYes").addEventListener("click", function () { dlg.close(); newGame(); });
+
+  s = load();
+  if (!s || finished()) newGame(); else render();
+})();
+
+// iOS Safari ignores user-scalable=no; block pinch via its gesture events.
+['gesturestart', 'gesturechange', 'gestureend'].forEach((t) =>
+  document.addEventListener(t, (e) => e.preventDefault(), { passive: false })
+);
+document.addEventListener('touchmove', (e) => {
+  if (e.touches.length > 1) e.preventDefault();
+}, { passive: false });
+document.addEventListener('contextmenu', (e) => e.preventDefault());
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+}
+</script>
+</body>
+</html>

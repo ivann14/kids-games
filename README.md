@@ -7,6 +7,7 @@ Jednoduché hry pre deti. Čisté HTML/CSS/JS, bez závislostí a bez build krok
 - [Farebné sudoku](sudoku/) – 4×4 a 5×5, farby namiesto čísel
 - [Preskakovaná](preskakovana/) – dosková hra pre dvoch na šachovnici 8×8
 - [Piškvorky](piskvorky/) – krížiky a krúžky 3×3 pre dvoch
+- [Pexeso](pexeso/) – 30 kartičiek pre dvoch, obrázky v rohoch ukazujú, kde je hore
 
 ## Štruktúra
 
@@ -15,6 +16,7 @@ index.html          rozcestník
 sudoku/index.html   Farebné sudoku
 preskakovana/       Preskakovaná
 piskvorky/          Piškvorky
+pexeso/             Pexeso
 ```
 
 Každá ďalšia hra ide do vlastného priečinka (`<nazov>/index.html`) a pridá sa odkaz do `index.html`.
