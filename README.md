@@ -10,6 +10,7 @@ Jednoduché hry pre deti. Čisté HTML/CSS/JS, bez závislostí a bez build krok
 - [Pexeso](pexeso/) – 30 kartičiek pre dvoch, obrázky v rohoch ukazujú, kde je hore
 - [Vláčik](vlacik/) – pridávanie a brzdenie podľa značiek, zastavovanie v stanici, kopce a krava na trati
 - [Princezná a jednorožec](jednorozec/) – skákačka: preskakovanie prekážok, zbieranie mrkiev a hľadanie mačičky a psíka
+- [Hrdinovia v šestnástke](futbal/) – ťahový futbal superhrdinov pre dvoch, každý hrdina má superschopnosť
 
 ## Štruktúra
 
@@ -21,7 +22,10 @@ piskvorky/          Piškvorky
 pexeso/             Pexeso
 vlacik/             Vláčik
 jednorozec/         Princezná a jednorožec
+futbal/             Hrdinovia v šestnástke
 ```
+
+Testy fyziky a pravidiel futbalu: `node --test futbal/tests/match.test.js`.
 
 Každá ďalšia hra ide do vlastného priečinka (`<nazov>/index.html`) a pridá sa odkaz do `index.html`.
 

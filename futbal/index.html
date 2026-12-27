@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>Hrdinovia v šestnástke</title>
+<meta name="description" content="Ťahový futbal superhrdinov pre dvoch hráčov na jednom zariadení.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#3a1c5c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Hrdinovia">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <section class="panel" id="panel-1">
+    <header><h2></h2><div class="energy" role="img"></div><output class="score">0</output></header>
+    <div class="powers"></div>
+  </section>
+  <div id="stage">
+    <canvas id="pitch" aria-label="Ihrisko"></canvas>
+    <p id="message" role="status"></p>
+    <button id="menu-button" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8 5v14M16 5v14" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button>
+  </div>
+  <section class="panel" id="panel-0">
+    <header><h2></h2><div class="energy" role="img"></div><output class="score">0</output></header>
+    <div class="powers"></div>
+  </section>
+</main>
+
+<div class="overlay" id="menu">
+  <div class="sheet">
+    <div id="poster"></div>
+    <h1>Hrdinovia v šestnástke</h1>
+    <p>Ťahový futbal pre dvoch na jednom displeji.</p>
+    <div class="actions">
+      <button class="primary" id="start">Nový zápas</button>
+      <button id="resume" hidden>Pokračovať</button>
+    </div>
+    <label><input type="checkbox" id="sound" checked> Zvuk</label>
+    <label><input type="checkbox" id="face-to-face"> Sedíme oproti sebe (otočí horný panel)</label>
+    <details>
+      <summary>Ako sa hrá</summary>
+      <ol>
+        <li>Hráči sa striedajú. V každom ťahu vystrelíš jedného hrdinu.</li>
+        <li>Polož prst na hrdinu, potiahni dozadu a pusti. Čím dlhší ťah, tým silnejšia strela.</li>
+        <li>Na začiatku ťahu dostaneš 1 energiu. Raz za ťah ju môžeš minúť na superschopnosť, potom vystrelíš.</li>
+        <li>Brankár nesmie opustiť svoje územie.</li>
+        <li>Vyhráva tím, ktorý dá prvý <span id="goals-to-win"></span> góly.</li>
+      </ol>
+      <ul id="hero-list"></ul>
+    </details>
+    <details id="icon-settings">
+      <summary>Vlastné obrázky hrdinov</summary>
+      <p>Vyber obrázok zo zariadenia. Hra použije jeho stred v kruhu. Obrázky ostanú iba v tomto zariadení.</p>
+      <p id="icon-status" role="status"></p>
+      <ul id="icon-list"></ul>
+    </details>
+  </div>
+</div>
+
+<div class="overlay" id="winner" hidden>
+  <div class="sheet">
+    <div id="winner-heroes"></div>
+    <h1 id="winner-title"></h1>
+    <p id="winner-score"></p>
+    <div class="actions">
+      <button class="primary" id="again">Odveta</button>
+      <button id="to-menu">Menu</button>
+    </div>
+  </div>
+</div>
+<!-- Classic scripts, not modules: a browser blocks modules when the page opens from a file. The order is important. -->
+<script src="js/heroes.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/match.js"></script>
+<script src="js/custom-icons.js"></script>
+<script src="js/sprites.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
