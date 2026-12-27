@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<title>Princezná a jednorožec</title>
+<meta name="description" content="Princezná na jednorožcovi preskakuje prekážky, zbiera mrkvy a hľadá mačičku a psíka.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#8fd3ff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jednorožec">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<canvas id="game" role="img" aria-label="Princezná na jednorožcovi beží krajinou k zámku"></canvas>
+
+<p id="message" role="status"></p>
+
+<button id="mute" type="button" aria-label="Zvuk" aria-pressed="true">
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/>
+    <path class="on" d="M16 9q3 3 0 6M18.5 6.5q5.5 5.5 0 11"/>
+    <path class="off" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/>
+  </svg>
+</button>
+
+<div id="touch">
+  <div>
+    <button type="button" data-action="left" aria-label="Doľava"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" data-action="right" aria-label="Doprava"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <button type="button" data-action="jump" aria-label="Skok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+</div>
+
+<main id="overlay">
+  <h1 id="title">Princezná a jednorožec</h1>
+  <p id="text">Mačička a psík sa stratili! Nájdi ich a odveď domov do zámku. Preskakuj prekážky a zbieraj mrkvy.</p>
+  <ul id="keys">
+    <li><kbd>←</kbd><kbd>→</kbd> stačí stlačiť raz a jednorožec beží</li>
+    <li><kbd>↑</kbd> skok</li>
+  </ul>
+  <button id="start" type="button">Hrať</button>
+</main>
+
+<script src="js/level.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js'))
+}
+</script>
+</body>
+</html>

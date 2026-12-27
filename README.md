@@ -9,6 +9,7 @@ Jednoduché hry pre deti. Čisté HTML/CSS/JS, bez závislostí a bez build krok
 - [Piškvorky](piskvorky/) – krížiky a krúžky 3×3 pre dvoch
 - [Pexeso](pexeso/) – 30 kartičiek pre dvoch, obrázky v rohoch ukazujú, kde je hore
 - [Vláčik](vlacik/) – pridávanie a brzdenie podľa značiek, zastavovanie v stanici, kopce a krava na trati
+- [Princezná a jednorožec](jednorozec/) – skákačka: preskakovanie prekážok, zbieranie mrkiev a hľadanie mačičky a psíka
 
 ## Štruktúra
 
@@ -19,6 +20,7 @@ preskakovana/       Preskakovaná
 piskvorky/          Piškvorky
 pexeso/             Pexeso
 vlacik/             Vláčik
+jednorozec/         Princezná a jednorožec
 ```
 
 Každá ďalšia hra ide do vlastného priečinka (`<nazov>/index.html`) a pridá sa odkaz do `index.html`.
